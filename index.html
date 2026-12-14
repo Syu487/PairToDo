@@ -8,7 +8,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="app">
+  <div class="container">
     <div id="deadline-banner" class="deadline-banner" hidden></div>
 
     <header class="app-header">
@@ -16,32 +16,82 @@
         <span class="app-logo" aria-hidden="true">✓</span>
         <h1>ToDo</h1>
       </div>
-      <button type="button" id="notify-permission-btn" class="notify-btn is-off">🔕 通知：OFF（クリックでON）</button>
+      <button type="button" id="notify-permission-btn" class="notify-btn is-off">🔕 通知オフ</button>
     </header>
 
-    <form id="todo-form" class="todo-form">
-      <label for="todo-input">新しいやること</label>
-      <div class="form-row">
-        <input id="todo-input" type="text" placeholder="タスクを入力..." maxlength="100" required>
-        <input id="todo-time" type="time" aria-label="通知時刻">
-        <button type="submit" class="add-btn">追加</button>
-      </div>
-      <p class="form-hint">※時刻を設定すると、画面上部に次の予定が表示され、時間になると通知が届きます</p>
-    </form>
+    <div class="main-layout">
+      <!-- 左側：入力フォームとToDo一覧 -->
+      <main class="todo-column">
+        <form id="todo-form" class="todo-form">
+          <label for="todo-input">新しいやること</label>
+          <div class="form-row-top">
+            <input id="todo-input" type="text" placeholder="タスクや課題を入力..." maxlength="100" required>
+            <select id="todo-category" aria-label="カテゴリー">
+              <option value="課題">📚 課題</option>
+              <option value="提出・テスト">📝 提出・テスト</option>
+              <option value="予定">📅 予定</option>
+              <option value="その他">📌 その他</option>
+            </select>
+          </div>
+          <div class="form-row-bottom">
+            <div class="datetime-inputs">
+              <input id="todo-date" type="date" aria-label="期限日">
+              <input id="todo-time" type="time" aria-label="通知時刻">
+            </div>
+            <button type="submit" class="add-btn">追加</button>
+          </div>
+          <p class="form-hint">※日付と時刻を入れると、カレンダーに反映され時間になると通知が届きます</p>
+        </form>
 
-    <section class="todo-section" aria-labelledby="todo-heading">
-      <div class="section-heading">
-        <div class="heading-left">
-          <h2 id="todo-heading">一覧</h2>
-          <span id="remaining-count" class="badge">残り 0 件</span>
+        <section class="todo-section" aria-labelledby="todo-heading">
+          <div class="section-heading">
+            <div class="heading-left">
+              <h2 id="todo-heading">一覧</h2>
+              <span id="remaining-count" class="badge">残り 0 件</span>
+            </div>
+            <button type="button" id="clear-completed-btn" class="clear-btn" hidden>完了済みを削除</button>
+          </div>
+
+          <!-- カテゴリー絞り込みタブ -->
+          <div id="category-filters" class="category-filters">
+            <button type="button" class="filter-btn active" data-category="すべて">すべて</button>
+            <button type="button" class="filter-btn" data-category="課題">📚 課題</button>
+            <button type="button" class="filter-btn" data-category="提出・テスト">📝 提出・テスト</button>
+            <button type="button" class="filter-btn" data-category="予定">📅 予定</button>
+            <button type="button" class="filter-btn" data-category="その他">📌 その他</button>
+          </div>
+
+          <ul id="todo-list" class="todo-list"></ul>
+          <p id="empty-message" class="empty-message">ToDoはありません。</p>
+        </section>
+      </main>
+
+      <!-- 右側：カレンダー -->
+      <aside class="calendar-column" aria-label="期限カレンダー">
+        <div class="calendar-card">
+          <div class="calendar-header">
+            <button type="button" id="prev-month-btn" class="cal-nav-btn" aria-label="前の月">◀</button>
+            <h2 id="calendar-month-label">2026年 12月</h2>
+            <button type="button" id="next-month-btn" class="cal-nav-btn" aria-label="次の月">▶</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span class="sun">日</span>
+            <span>月</span>
+            <span>火</span>
+            <span>水</span>
+            <span>木</span>
+            <span>金</span>
+            <span class="sat">土</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid"></div>
+          <div id="selected-date-tasks" class="selected-date-tasks">
+            <p class="selected-date-title">日付をクリックすると予定を表示します</p>
+          </div>
         </div>
-        <button type="button" id="clear-completed-btn" class="clear-btn" hidden>完了済みを削除</button>
-      </div>
-      <ul id="todo-list" class="todo-list"></ul>
-      <p id="empty-message" class="empty-message">ToDoはありません。</p>
-    </section>
+      </aside>
+    </div>
 
     <footer>データはこのブラウザに保存されます。</footer>
-  </main>
+  </div>
 </body>
 </html>
