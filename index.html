@@ -10,25 +10,35 @@
 <body>
   <main class="app">
     <header class="app-header">
-      <img class="app-icon" src="image/notebook.svg" alt="メモ帳">
-      <h1>ToDo</h1>
+      <div class="title-group">
+        <img class="app-icon" src="image/notebook.svg" alt="メモ帳">
+        <h1>ToDo</h1>
+      </div>
+      <button type="button" id="notify-permission-btn" class="notify-btn">🔔 通知をオンにする</button>
     </header>
 
     <form id="todo-form" class="todo-form">
-      <label for="todo-input">やること</label>
+      <label for="todo-input">新しいやること</label>
       <div class="form-row">
-        <input id="todo-input" type="text" maxlength="100" required>
-        <button type="submit">追加</button>
+        <input id="todo-input" type="text" placeholder="タスクを入力..." maxlength="100" required>
+        <input id="todo-time" type="time" aria-label="通知時刻">
+        <button type="submit" class="add-btn">追加</button>
       </div>
+      <p class="form-hint">※時刻を設定すると、その時間に通知が届きます（任意）</p>
     </form>
 
     <section class="todo-section" aria-labelledby="todo-heading">
       <div class="section-heading">
-        <h2 id="todo-heading">一覧</h2>
+        <div class="heading-left">
+          <h2 id="todo-heading">一覧</h2>
+          <span id="remaining-count" class="badge">残り 0 件</span>
+        </div>
+        <button type="button" id="clear-completed-btn" class="clear-btn" hidden>完了済みを削除</button>
       </div>
       <ul id="todo-list" class="todo-list"></ul>
       <p id="empty-message" class="empty-message">ToDoはありません。</p>
     </section>
+
     <footer>データはこのブラウザに保存されます。</footer>
   </main>
 </body>
