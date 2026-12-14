@@ -9,12 +9,14 @@
 </head>
 <body>
   <main class="app">
+    <div id="deadline-banner" class="deadline-banner" hidden></div>
+
     <header class="app-header">
       <div class="title-group">
-        <img class="app-icon" src="image/notebook.svg" alt="メモ帳">
+        <span class="app-logo" aria-hidden="true">✓</span>
         <h1>ToDo</h1>
       </div>
-      <button type="button" id="notify-permission-btn" class="notify-btn">🔔 通知をオンにする</button>
+      <button type="button" id="notify-permission-btn" class="notify-btn is-off">🔕 通知：OFF（クリックでON）</button>
     </header>
 
     <form id="todo-form" class="todo-form">
@@ -24,7 +26,7 @@
         <input id="todo-time" type="time" aria-label="通知時刻">
         <button type="submit" class="add-btn">追加</button>
       </div>
-      <p class="form-hint">※時刻を設定すると、その時間に通知が届きます（任意）</p>
+      <p class="form-hint">※時刻を設定すると、画面上部に次の予定が表示され、時間になると通知が届きます</p>
     </form>
 
     <section class="todo-section" aria-labelledby="todo-heading">

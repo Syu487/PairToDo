@@ -7,24 +7,34 @@ const emptyMessage = document.getElementById('empty-message');
 const remainingCount = document.getElementById('remaining-count');
 const clearCompletedBtn = document.getElementById('clear-completed-btn');
 const notifyPermissionBtn = document.getElementById('notify-permission-btn');
+const deadlineBanner = document.getElementById('deadline-banner');
 
 let todos = loadTodos();
 updateNotifyButton();
 render();
 
-// 10秒ごとに通知時刻をチェック
-setInterval(checkNotifications, 10000);
+// 10秒ごとに通知時刻と上部バナーを更新
+setInterval(() => {
+  checkNotifications();
+  updateDeadlineBanner();
+}, 10000);
 
-// 通知許可リクエスト
+// 通知ボタンのクリック処理（ON/OFF切り替え案内）
 notifyPermissionBtn.addEventListener('click', async () => {
   if (!('Notification' in window)) {
     alert('このブラウザは通知機能に対応していません。');
     return;
   }
+
+  if (Notification.permission === 'granted') {
+    alert('現在「通知：ON」になっています。\nオフにしたい場合は、ブラウザのURLバー左側の設定アイコンから通知をブロックしてください。');
+    return;
+  }
+
   const permission = await Notification.requestPermission();
   updateNotifyButton();
   if (permission === 'granted') {
-    new Notification('ToDoアプリ', { body: '通知が有効になりました！' });
+    new Notification('ToDoアプリ', { body: '通知がONになりました！' });
   }
 });
 
@@ -33,11 +43,18 @@ function updateNotifyButton() {
     notifyPermissionBtn.hidden = true;
     return;
   }
+
+  notifyPermissionBtn.classList.remove('is-on', 'is-off', 'is-denied');
+
   if (Notification.permission === 'granted') {
-    notifyPermissionBtn.textContent = '🔔 通知オン';
-    notifyPermissionBtn.classList.add('active');
+    notifyPermissionBtn.textContent = '🔔 通知：ON';
+    notifyPermissionBtn.classList.add('is-on');
   } else if (Notification.permission === 'denied') {
-    notifyPermissionBtn.textContent = '🔕 通知ブロック中';
+    notifyPermissionBtn.textContent = '🚫 通知：ブロック中';
+    notifyPermissionBtn.classList.add('is-denied');
+  } else {
+    notifyPermissionBtn.textContent = '🔕 通知：OFF（クリックでON）';
+    notifyPermissionBtn.classList.add('is-off');
   }
 }
 
@@ -92,6 +109,36 @@ function sendNotification(text) {
   } else {
     alert(`⏰ 時間です：${text}`);
   }
+}
+
+// 上部の期限お知らせバナーの更新
+function updateDeadlineBanner() {
+  const timedTodos = todos
+    .filter(t => !t.completed && t.time)
+    .sort((a, b) => a.time.localeCompare(b.time));
+
+  if (timedTodos.length === 0) {
+    deadlineBanner.hidden = true;
+    return;
+  }
+
+  const now = new Date();
+  const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+  // 期限を過ぎた未完了タスクがあるかチェック
+  const overdue = timedTodos.find(t => t.time < currentHHMM);
+  if (overdue) {
+    deadlineBanner.hidden = false;
+    deadlineBanner.classList.add('is-overdue');
+    deadlineBanner.textContent = `⚠️ 期限過ぎ：${overdue.time}「${overdue.text}」が未完了です`;
+    return;
+  }
+
+  // 一番近い次の予定を表示
+  const nextTodo = timedTodos[0];
+  deadlineBanner.hidden = false;
+  deadlineBanner.classList.remove('is-overdue');
+  deadlineBanner.textContent = `⏰ 次の期限：${nextTodo.time}「${nextTodo.text}」`;
 }
 
 function loadTodos() {
@@ -153,10 +200,11 @@ function render() {
     list.append(item);
   }
 
-  // 残り件数とボタン表示の更新
   const remaining = todos.filter(t => !t.completed).length;
   const completedCount = todos.length - remaining;
   remainingCount.textContent = `残り ${remaining} 件`;
   clearCompletedBtn.hidden = completedCount === 0;
   emptyMessage.hidden = todos.length > 0;
+
+  updateDeadlineBanner();
 }

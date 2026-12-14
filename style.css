@@ -1,13 +1,15 @@
 :root {
-  --bg-body: #121417;
-  --bg-card: #1e2229;
-  --bg-input: #282d37;
-  --text-main: #f0f2f5;
-  --text-muted: #9aa0a6;
-  --accent: #4f8cff;
-  --accent-hover: #3b76e6;
-  --danger: #ff5c5c;
-  --border: #2f3542;
+  --bg-body: #282c34;      /* 柔らかめのチャコールグレー */
+  --bg-card: #333842;      /* カード背景 */
+  --bg-input: #3e4451;     /* 入力欄 */
+  --text-main: #f3f4f6;
+  --text-muted: #abb2bf;
+  --accent: #61afef;
+  --accent-hover: #4d9be0;
+  --success: #2ea043;
+  --warning: #e5c07b;
+  --danger: #e06c75;
+  --border: #454c59;
 }
 
 * {
@@ -28,12 +30,34 @@ body {
   margin: 0 auto;
 }
 
+/* 上部の期限お知らせバナー */
+.deadline-banner {
+  background-color: rgba(229, 192, 123, 0.15);
+  border: 1px solid var(--warning);
+  color: var(--warning);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deadline-banner.is-overdue {
+  background-color: rgba(224, 108, 117, 0.18);
+  border-color: var(--danger);
+  color: #ff99a1;
+}
+
 /* ヘッダー */
 .app-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 .title-group {
@@ -42,10 +66,19 @@ body {
   gap: 10px;
 }
 
-.app-icon {
-  width: 32px;
-  height: 32px;
-  filter: invert(1) brightness(0.9);
+/* 画像の代わりのCSSロゴ */
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, var(--accent), #3b76e6);
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 h1 {
@@ -54,24 +87,37 @@ h1 {
   letter-spacing: 0.03em;
 }
 
+/* 通知ボタン（ON/OFFを明確化） */
 .notify-btn {
-  background-color: var(--bg-card);
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
   cursor: pointer;
+  border: 1px solid var(--border);
+  transition: all 0.2s;
 }
 
-.notify-btn:hover {
-  border-color: var(--accent);
+.notify-btn.is-off {
+  background-color: var(--bg-card);
+  color: var(--text-muted);
 }
 
-.notify-btn.active {
-  background-color: rgba(79, 140, 255, 0.15);
-  border-color: var(--accent);
-  color: var(--accent);
+.notify-btn.is-off:hover {
+  border-color: var(--text-main);
+  color: var(--text-main);
+}
+
+.notify-btn.is-on {
+  background-color: rgba(46, 160, 67, 0.2);
+  border-color: var(--success);
+  color: #56d364;
+}
+
+.notify-btn.is-denied {
+  background-color: rgba(224, 108, 117, 0.15);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 /* 入力フォーム */
@@ -80,7 +126,7 @@ h1 {
   padding: 16px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 .todo-form label {
@@ -124,7 +170,7 @@ h1 {
 
 .add-btn {
   background-color: var(--accent);
-  color: #fff;
+  color: #1e2229;
   border: none;
   border-radius: 6px;
   padding: 0 18px;
@@ -232,7 +278,7 @@ h2 {
 
 .todo-time {
   font-size: 12px;
-  color: var(--accent);
+  color: var(--warning);
 }
 
 .todo-item.completed {
@@ -257,8 +303,8 @@ h2 {
 
 .delete-button:hover {
   color: var(--danger);
-  background-color: rgba(255, 92, 92, 0.1);
-  border-color: rgba(255, 92, 92, 0.3);
+  background-color: rgba(224, 108, 117, 0.12);
+  border-color: rgba(224, 108, 117, 0.35);
 }
 
 .empty-message {
