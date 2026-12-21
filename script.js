@@ -1,4 +1,5 @@
 const TODO_KEY = 'class-todo-items-v1';
+const STUDY_KEY = 'class-study-logs-v1';
 const NOTIFY_ENABLED_KEY = 'class-todo-notify-enabled-v1';
 const NOTIFIED_LOG_KEY = 'class-todo-notified-log-v1';
 
@@ -12,16 +13,44 @@ function loadLocalData(key, fallback = []) {
 }
 
 let todos = loadLocalData(TODO_KEY, []);
+let studyLogs = loadLocalData(STUDY_KEY, []);
+
+// =========================================================
+// メインタブ切り替え
+// =========================================================
+const mainTabs = document.querySelectorAll('.main-tab');
+const tabPanels = document.querySelectorAll('.tab-panel');
+const navTodoBadge = document.getElementById('nav-todo-badge');
+
+mainTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const target = tab.dataset.tab;
+    mainTabs.forEach((t) => {
+      const isSelected = t === tab;
+      t.classList.toggle('active', isSelected);
+      t.setAttribute('aria-selected', String(isSelected));
+    });
+    tabPanels.forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `tab-${target}`);
+    });
+    if (target === 'study') {
+      renderStudyView();
+    }
+  });
+});
 
 // =========================================================
 // 日付計算ヘルパー
 // =========================================================
-function getTodayDateString() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+function formatDateYMD(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+function getTodayDateString() {
+  return formatDateYMD(new Date());
 }
 
 function getDaysUntilDue(dueDateStr) {
@@ -31,6 +60,23 @@ function getDaysUntilDue(dueDateStr) {
   const [y, m, d] = dueDateStr.split('-').map(Number);
   const dueMidnight = new Date(y, m - 1, d);
   return Math.round((dueMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+}
+
+// 指定日が含まれる週の「月曜日」を返す
+function getMonday(dateObj) {
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  const day = d.getDay(); // 0(日)〜6(土)
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+
+function formatMinutes(totalMin) {
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0 && m === 0) return '0分';
+  if (h === 0) return `${m}分`;
+  return `${h}時間${m}分`;
 }
 
 // =========================================================
@@ -67,18 +113,15 @@ notifyToggleBtn.addEventListener('click', async () => {
     alert('お使いのブラウザは通知機能に対応していません。');
     return;
   }
-
   if (isNotifyEnabled()) {
     localStorage.setItem(NOTIFY_ENABLED_KEY, 'false');
     updateNotifyButtonUI();
     return;
   }
-
   let permission = Notification.permission;
   if (permission === 'default') {
     permission = await Notification.requestPermission();
   }
-
   if (permission === 'granted') {
     localStorage.setItem(NOTIFY_ENABLED_KEY, 'true');
     updateNotifyButtonUI();
@@ -93,7 +136,6 @@ notifyToggleBtn.addEventListener('click', async () => {
 
 function checkAndSendTomorrowNotifications() {
   if (!isNotifyEnabled()) return;
-
   const todayStr = getTodayDateString();
   const notifiedLog = loadLocalData(NOTIFIED_LOG_KEY, {});
   const targets = todos.filter((todo) => {
@@ -102,27 +144,16 @@ function checkAndSendTomorrowNotifications() {
     return diff !== null && diff <= 1;
   });
 
-  const newTargets = targets.filter((todo) => {
+  for (const todo of targets) {
     const key = `${todo.id}_${todo.dueDate}_${todayStr}`;
-    return !notifiedLog[key];
-  });
-
-  if (newTargets.length === 0) return;
-
-  for (const todo of newTargets) {
+    if (notifiedLog[key]) continue;
     const diff = getDaysUntilDue(todo.dueDate);
     let prefix = '【締切1日前】';
     if (diff === 0) prefix = '【今日が締切】';
     if (diff < 0) prefix = '【期限切れ】';
-
-    new Notification(`${prefix} ${todo.text}`, {
-      body: `締切日: ${todo.dueDate}`
-    });
-
-    const key = `${todo.id}_${todo.dueDate}_${todayStr}`;
+    new Notification(`${prefix} ${todo.text}`, { body: `締切日: ${todo.dueDate}` });
     notifiedLog[key] = true;
   }
-
   localStorage.setItem(NOTIFIED_LOG_KEY, JSON.stringify(notifiedLog));
 }
 
@@ -185,7 +216,7 @@ function renderDeadlineBanner() {
 }
 
 // =========================================================
-// ToDoリスト機能（教科・優先度・締切日・編集・並び替え）
+// タブ1：ToDoリスト＆右側カレンダー
 // =========================================================
 const todoForm = document.getElementById('todo-form');
 const todoInput = document.getElementById('todo-input');
@@ -200,7 +231,6 @@ const sortSelect = document.getElementById('sort-select');
 const filterButtons = document.querySelectorAll('.filter-btn');
 const clearCompletedBtn = document.getElementById('clear-completed-btn');
 
-// カレンダー用要素
 const calendarMonthLabel = document.getElementById('calendar-month-label');
 const calendarGrid = document.getElementById('calendar-grid');
 const prevMonthBtn = document.getElementById('prev-month-btn');
@@ -216,7 +246,7 @@ let selectedDateStr = getTodayDateString();
 const PRIORITY_LABELS = { high: '高', medium: '中', low: '低' };
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 
-function saveAndRender() {
+function saveAndRenderTodos() {
   localStorage.setItem(TODO_KEY, JSON.stringify(todos));
   renderTodos();
 }
@@ -239,7 +269,7 @@ todoForm.addEventListener('submit', (e) => {
   subjectInput.value = '';
   priorityInput.value = 'medium';
   dateInput.value = '';
-  saveAndRender();
+  saveAndRenderTodos();
   todoInput.focus();
 });
 
@@ -266,7 +296,7 @@ clearCompletedBtn.addEventListener('click', () => {
   const count = todos.filter(t => t.completed).length;
   if (count > 0 && confirm(`完了済みのタスク（${count}件）をすべて削除しますか？`)) {
     todos = todos.filter(t => !t.completed);
-    saveAndRender();
+    saveAndRenderTodos();
   }
 });
 
@@ -276,6 +306,7 @@ function startEditing(todo, contentElement, textElement) {
   editInput.className = 'edit-input';
   editInput.value = todo.text;
   editInput.maxLength = 100;
+  editInput.setAttribute('autocomplete', 'off');
 
   let finished = false;
   const finishEdit = (save) => {
@@ -284,7 +315,7 @@ function startEditing(todo, contentElement, textElement) {
     const newText = editInput.value.trim();
     if (save && newText) {
       todo.text = newText;
-      saveAndRender();
+      saveAndRenderTodos();
     } else {
       renderTodos();
     }
@@ -310,6 +341,7 @@ function renderTodos() {
   const remainingCount = todos.filter(t => !t.completed).length;
   const completedCount = todos.length - remainingCount;
   taskCount.textContent = `残り ${remainingCount}件 / 全 ${todos.length}件`;
+  navTodoBadge.textContent = String(remainingCount);
   clearCompletedBtn.hidden = completedCount === 0;
 
   let displayTodos = todos.filter((todo) => {
@@ -339,10 +371,9 @@ function renderTodos() {
     const check = document.createElement('input');
     check.type = 'checkbox';
     check.checked = Boolean(todo.completed);
-    check.setAttribute('aria-label', todo.text + 'を完了にする');
     check.addEventListener('change', () => {
       todo.completed = check.checked;
-      saveAndRender();
+      saveAndRenderTodos();
     });
 
     const priorityKey = todo.priority || 'medium';
@@ -402,7 +433,7 @@ function renderTodos() {
     deleteButton.addEventListener('click', () => {
       if (confirm(`「${todo.text}」を削除しますか？`)) {
         todos = todos.filter(t => t.id !== todo.id);
-        saveAndRender();
+        saveAndRenderTodos();
       }
     });
 
@@ -415,9 +446,7 @@ function renderTodos() {
   renderCalendar();
 }
 
-// =========================================================
-// 右側：カレンダー描画機能
-// =========================================================
+// カレンダー描画
 prevMonthBtn.addEventListener('click', () => {
   calDate.setMonth(calDate.getMonth() - 1);
   renderCalendar();
@@ -479,7 +508,6 @@ function renderCalendar() {
 
 function renderSelectedDateTasks() {
   selectedDateTasks.replaceChildren();
-
   const [, m, d] = selectedDateStr.split('-');
   const title = document.createElement('p');
   title.className = 'selected-date-title';
@@ -507,7 +535,270 @@ function renderSelectedDateTasks() {
   selectedDateTasks.append(ul);
 }
 
+// =========================================================
+// タブ2：勉強時間の記録＆週別グラフ
+// =========================================================
+const studyForm = document.getElementById('study-form');
+const studyDateInput = document.getElementById('study-date');
+const studySubjectInput = document.getElementById('study-subject');
+const studyHoursInput = document.getElementById('study-hours');
+const studyMinutesInput = document.getElementById('study-minutes');
+const studyMemoInput = document.getElementById('study-memo');
+
+const prevWeekBtn = document.getElementById('prev-week-btn');
+const nextWeekBtn = document.getElementById('next-week-btn');
+const thisWeekBtn = document.getElementById('this-week-btn');
+const weekRangeLabel = document.getElementById('week-range-label');
+const weekTotalText = document.getElementById('week-total-text');
+const prevWeekTotalText = document.getElementById('prev-week-total-text');
+const studyLegend = document.getElementById('study-legend');
+const studyChart = document.getElementById('study-chart');
+const studyTableBody = document.getElementById('study-table-body');
+const studyTableFoot = document.getElementById('study-table-foot');
+const studyLogsList = document.getElementById('study-logs-list');
+const studyEmptyMessage = document.getElementById('study-empty-message');
+
+// 初期日付は今日
+studyDateInput.value = getTodayDateString();
+let currentWeekMonday = getMonday(new Date());
+
+const CHART_GROUPS = [
+  { key: '国語', label: '国語', color: '#ef4444' },
+  { key: '数学', label: '数学', color: '#3b82f6' },
+  { key: '英語', label: '英語', color: '#f59e0b' },
+  { key: 'その他', label: 'その他', color: '#10b981' }
+];
+
+function getChartGroupKey(subject) {
+  if (subject === '国語' || subject === '数学' || subject === '英語') {
+    return subject;
+  }
+  return 'その他';
+}
+
+function saveAndRenderStudy() {
+  localStorage.setItem(STUDY_KEY, JSON.stringify(studyLogs));
+  renderStudyView();
+}
+
+studyForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const date = studyDateInput.value;
+  const subject = studySubjectInput.value;
+  const hours = Number(studyHoursInput.value) || 0;
+  const minutes = Number(studyMinutesInput.value) || 0;
+  const totalMinutes = hours * 60 + minutes;
+
+  if (!date || totalMinutes <= 0) {
+    alert('1分以上の勉強時間を入力してください。');
+    return;
+  }
+
+  studyLogs.unshift({
+    id: crypto.randomUUID(),
+    date,
+    subject,
+    minutes: totalMinutes,
+    memo: studyMemoInput.value.trim()
+  });
+
+  studyHoursInput.value = '0';
+  studyMinutesInput.value = '30';
+  studyMemoInput.value = '';
+  saveAndRenderStudy();
+});
+
+prevWeekBtn.addEventListener('click', () => {
+  currentWeekMonday.setDate(currentWeekMonday.getDate() - 7);
+  renderStudyView();
+});
+
+nextWeekBtn.addEventListener('click', () => {
+  currentWeekMonday.setDate(currentWeekMonday.getDate() + 7);
+  renderStudyView();
+});
+
+thisWeekBtn.addEventListener('click', () => {
+  currentWeekMonday = getMonday(new Date());
+  renderStudyView();
+});
+
+function renderStudyView() {
+  // 凡例の描画
+  studyLegend.replaceChildren();
+  for (const g of CHART_GROUPS) {
+    const item = document.createElement('span');
+    item.className = 'legend-item';
+    const box = document.createElement('span');
+    box.className = 'legend-color';
+    box.style.backgroundColor = g.color;
+    item.append(box, document.createTextNode(g.label));
+    studyLegend.append(item);
+  }
+
+  // 表示中の週の7日間（月〜日）を作成
+  const dayNames = ['月', '火', '水', '木', '金', '土', '日'];
+  const weekDays = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(currentWeekMonday);
+    d.setDate(currentWeekMonday.getDate() + i);
+    weekDays.push({
+      dateStr: formatDateYMD(d),
+      shortDate: `${d.getMonth() + 1}/${d.getDate()}`,
+      dayName: dayNames[i],
+      groups: { '国語': 0, '数学': 0, '英語': 0, 'その他': 0 },
+      total: 0
+    });
+  }
+
+  const startStr = weekDays[0].dateStr;
+  const endStr = weekDays[6].dateStr;
+  weekRangeLabel.textContent = `${startStr.replace(/-/g, '/')} 〜 ${weekDays[6].shortDate}`;
+
+  // 前の週の範囲
+  const prevMon = new Date(currentWeekMonday);
+  prevMon.setDate(prevMon.getDate() - 7);
+  const prevSun = new Date(prevMon);
+  prevSun.setDate(prevSun.getDate() + 6);
+  const prevStartStr = formatDateYMD(prevMon);
+  const prevEndStr = formatDateYMD(prevSun);
+
+  let weekTotal = 0;
+  let prevWeekTotal = 0;
+  const groupTotals = { '国語': 0, '数学': 0, '英語': 0, 'その他': 0 };
+  const thisWeekLogs = [];
+
+  for (const log of studyLogs) {
+    if (log.date >= prevStartStr && log.date <= prevEndStr) {
+      prevWeekTotal += log.minutes;
+    }
+    if (log.date >= startStr && log.date <= endStr) {
+      thisWeekLogs.push(log);
+      weekTotal += log.minutes;
+      const gKey = getChartGroupKey(log.subject);
+      groupTotals[gKey] += log.minutes;
+      const dayObj = weekDays.find(d => d.dateStr === log.date);
+      if (dayObj) {
+        dayObj.groups[gKey] += log.minutes;
+        dayObj.total += log.minutes;
+      }
+    }
+  }
+
+  weekTotalText.textContent = formatMinutes(weekTotal);
+  prevWeekTotalText.textContent = formatMinutes(prevWeekTotal);
+
+  // 積み上げ棒グラフの描画
+  studyChart.replaceChildren();
+  const maxMinutes = Math.max(60, ...weekDays.map(d => d.total));
+
+  for (const day of weekDays) {
+    const col = document.createElement('div');
+    col.className = 'chart-col';
+
+    const val = document.createElement('div');
+    val.className = 'chart-value';
+    val.textContent = day.total > 0 ? formatMinutes(day.total) : '';
+
+    const track = document.createElement('div');
+    track.className = 'chart-bar-track';
+
+    for (const g of CHART_GROUPS) {
+      const m = day.groups[g.key];
+      if (m <= 0) continue;
+      const seg = document.createElement('div');
+      seg.className = 'chart-segment';
+      seg.style.height = `${(m / maxMinutes) * 100}%`;
+      seg.style.backgroundColor = g.color;
+      seg.title = `${day.dayName}曜日 ${g.key}: ${formatMinutes(m)}`;
+      track.append(seg);
+    }
+
+    const label = document.createElement('div');
+    label.className = 'chart-day-label';
+    label.innerHTML = `${day.dayName}<span>${day.shortDate}</span>`;
+
+    col.append(val, track, label);
+    studyChart.append(col);
+  }
+
+  // 曜日・教科ごとの内訳テーブル
+  studyTableBody.replaceChildren();
+  for (const day of weekDays) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${day.dayName}</strong> (${day.shortDate})</td>
+      <td>${formatMinutes(day.groups['国語'])}</td>
+      <td>${formatMinutes(day.groups['数学'])}</td>
+      <td>${formatMinutes(day.groups['英語'])}</td>
+      <td>${formatMinutes(day.groups['その他'])}</td>
+      <td><strong>${formatMinutes(day.total)}</strong></td>
+    `;
+    studyTableBody.append(tr);
+  }
+
+  studyTableFoot.innerHTML = `
+    <tr>
+      <td>週間合計</td>
+      <td>${formatMinutes(groupTotals['国語'])}</td>
+      <td>${formatMinutes(groupTotals['数学'])}</td>
+      <td>${formatMinutes(groupTotals['英語'])}</td>
+      <td>${formatMinutes(groupTotals['その他'])}</td>
+      <td>${formatMinutes(weekTotal)}</td>
+    </tr>
+  `;
+
+  // この週の記録一覧（削除ボタン付き）
+  studyLogsList.replaceChildren();
+  thisWeekLogs.sort((a, b) => b.date.localeCompare(a.date));
+
+  for (const log of thisWeekLogs) {
+    const li = document.createElement('li');
+    li.className = 'study-log-item';
+
+    const info = document.createElement('div');
+    info.className = 'study-log-info';
+
+    const dateSpan = document.createElement('span');
+    dateSpan.textContent = log.date;
+
+    const subjTag = document.createElement('span');
+    subjTag.className = 'subject-tag';
+    subjTag.textContent = log.subject;
+
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'study-log-time';
+    timeSpan.textContent = formatMinutes(log.minutes);
+
+    info.append(dateSpan, subjTag, timeSpan);
+
+    if (log.memo) {
+      const memoSpan = document.createElement('span');
+      memoSpan.style.color = 'var(--text-muted)';
+      memoSpan.textContent = `（${log.memo}）`;
+      info.append(memoSpan);
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'delete-button';
+    delBtn.textContent = '削除';
+    delBtn.addEventListener('click', () => {
+      if (confirm('この勉強記録を削除しますか？')) {
+        studyLogs = studyLogs.filter(l => l.id !== log.id);
+        saveAndRenderStudy();
+      }
+    });
+
+    li.append(info, delBtn);
+    studyLogsList.append(li);
+  }
+
+  studyEmptyMessage.hidden = thisWeekLogs.length > 0;
+}
+
 renderTodos();
+renderStudyView();
 
 setInterval(() => {
   renderDeadlineBanner();
