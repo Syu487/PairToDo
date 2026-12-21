@@ -497,7 +497,9 @@ h3 {
 }
 
 .edit-button,
-.delete-button {
+.delete-button,
+.save-button,
+.cancel-button {
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text-muted);
@@ -509,6 +511,9 @@ h3 {
 
 .edit-button:hover { color: var(--primary); background: #eff6ff; border-color: #bfdbfe; }
 .delete-button:hover { color: var(--danger); background: #fee2e2; border-color: #fecaca; }
+.save-button { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.save-button:hover { background: var(--primary-hover); }
+.cancel-button:hover { background: #f3f4f6; color: var(--text-main); }
 
 .empty-message {
   text-align: center;
@@ -538,7 +543,11 @@ h3 {
   cursor: pointer;
 }
 
-.clear-completed-btn:hover { background: #fee2e2; }
+.clear-completed-btn:hover:not(:disabled) { background: #fee2e2; }
+.clear-completed-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 /* =========================================
    右側：カレンダー
@@ -823,7 +832,45 @@ h3 {
   border-bottom: none;
 }
 
-/* 記録一覧 */
+/* 記録一覧・一括操作バー */
+.study-logs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.study-logs-header h3 {
+  margin: 0;
+}
+
+.study-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.select-all-label input[type="checkbox"],
+.study-log-check {
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
 .study-logs-list {
   list-style: none;
   padding: 0;
@@ -848,11 +895,27 @@ h3 {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex: 1;
 }
 
 .study-log-time {
   font-weight: 700;
   color: var(--primary);
+}
+
+.inline-time-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inline-time-edit input[type="number"] {
+  width: 56px;
+  height: 28px;
+  padding: 2px 6px;
+  font-size: 13px;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
 }
 
 footer {

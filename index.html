@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学習＆ToDo管理</title>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="script.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="script.js?v=3" defer></script>
 </head>
 <body>
   <div class="app-wrapper">
@@ -219,9 +219,20 @@
         </div>
       </section>
 
-      <!-- この週の記録一覧（削除用） -->
+      <!-- この週の記録一覧（複数選択削除＆時間編集） -->
       <section class="study-logs-section">
-        <h3>この週の記録一覧</h3>
+        <div class="study-logs-header">
+          <h3>この週の記録一覧</h3>
+          <div id="study-bulk-bar" class="study-bulk-bar" hidden>
+            <label class="select-all-label">
+              <input type="checkbox" id="study-select-all">
+              すべて選択
+            </label>
+            <button type="button" id="delete-selected-study-btn" class="clear-completed-btn" disabled>
+              選択した記録を削除
+            </button>
+          </div>
+        </div>
         <ul id="study-logs-list" class="study-logs-list"></ul>
         <p id="study-empty-message" class="empty-message">この週の勉強記録はまだありません。</p>
       </section>

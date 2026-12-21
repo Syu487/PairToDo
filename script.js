@@ -538,7 +538,7 @@ function renderSelectedDateTasks() {
 }
 
 // =========================================================
-// タブ2：勉強時間の記録＆週別グラフ
+// タブ2：勉強時間の記録＆週別グラフ（複数選択削除＆時間編集）
 // =========================================================
 const studyForm = document.getElementById('study-form');
 const studyDateInput = document.getElementById('study-date');
@@ -559,10 +559,15 @@ const studyTableBody = document.getElementById('study-table-body');
 const studyTableFoot = document.getElementById('study-table-foot');
 const studyLogsList = document.getElementById('study-logs-list');
 const studyEmptyMessage = document.getElementById('study-empty-message');
+const studyBulkBar = document.getElementById('study-bulk-bar');
+const studySelectAll = document.getElementById('study-select-all');
+const deleteSelectedStudyBtn = document.getElementById('delete-selected-study-btn');
 
 // 初期日付は今日
 studyDateInput.value = getTodayDateString();
 let currentWeekMonday = getMonday(new Date());
+let selectedStudyIds = new Set();
+let editingStudyId = null;
 
 const CHART_GROUPS = [
   { key: '国語', label: '国語', color: '#ef4444' },
@@ -582,6 +587,44 @@ function saveAndRenderStudy() {
   localStorage.setItem(STUDY_KEY, JSON.stringify(studyLogs));
   renderStudyView();
 }
+
+function updateStudyBulkControls(weekLogIds) {
+  const checkedInWeek = weekLogIds.filter(id => selectedStudyIds.has(id));
+  const count = checkedInWeek.length;
+
+  studySelectAll.checked = weekLogIds.length > 0 && count === weekLogIds.length;
+  studySelectAll.indeterminate = count > 0 && count < weekLogIds.length;
+
+  deleteSelectedStudyBtn.disabled = count === 0;
+  deleteSelectedStudyBtn.textContent = count > 0
+    ? `選択した${count}件を削除`
+    : '選択した記録を削除';
+}
+
+studySelectAll.addEventListener('change', () => {
+  const checkboxes = studyLogsList.querySelectorAll('.study-log-check');
+  checkboxes.forEach((cb) => {
+    cb.checked = studySelectAll.checked;
+    if (studySelectAll.checked) {
+      selectedStudyIds.add(cb.dataset.id);
+    } else {
+      selectedStudyIds.delete(cb.dataset.id);
+    }
+  });
+  const weekLogIds = Array.from(checkboxes).map(cb => cb.dataset.id);
+  updateStudyBulkControls(weekLogIds);
+});
+
+deleteSelectedStudyBtn.addEventListener('click', () => {
+  const count = selectedStudyIds.size;
+  if (count === 0) return;
+  if (confirm(`選択した勉強記録（${count}件）をまとめて削除しますか？`)) {
+    studyLogs = studyLogs.filter(l => !selectedStudyIds.has(l.id));
+    selectedStudyIds.clear();
+    editingStudyId = null;
+    saveAndRenderStudy();
+  }
+});
 
 studyForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -612,16 +655,22 @@ studyForm.addEventListener('submit', (e) => {
 
 prevWeekBtn.addEventListener('click', () => {
   currentWeekMonday.setDate(currentWeekMonday.getDate() - 7);
+  selectedStudyIds.clear();
+  editingStudyId = null;
   renderStudyView();
 });
 
 nextWeekBtn.addEventListener('click', () => {
   currentWeekMonday.setDate(currentWeekMonday.getDate() + 7);
+  selectedStudyIds.clear();
+  editingStudyId = null;
   renderStudyView();
 });
 
 thisWeekBtn.addEventListener('click', () => {
   currentWeekMonday = getMonday(new Date());
+  selectedStudyIds.clear();
+  editingStudyId = null;
   renderStudyView();
 });
 
@@ -750,9 +799,10 @@ function renderStudyView() {
     </tr>
   `;
 
-  // この週の記録一覧（削除ボタン付き）
+  // この週の記録一覧（複数選択削除＆時間編集）
   studyLogsList.replaceChildren();
   thisWeekLogs.sort((a, b) => b.date.localeCompare(a.date));
+  const weekLogIds = thisWeekLogs.map(l => l.id);
 
   for (const log of thisWeekLogs) {
     const li = document.createElement('li');
@@ -761,6 +811,20 @@ function renderStudyView() {
     const info = document.createElement('div');
     info.className = 'study-log-info';
 
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.className = 'study-log-check';
+    check.dataset.id = log.id;
+    check.checked = selectedStudyIds.has(log.id);
+    check.addEventListener('change', () => {
+      if (check.checked) {
+        selectedStudyIds.add(log.id);
+      } else {
+        selectedStudyIds.delete(log.id);
+      }
+      updateStudyBulkControls(weekLogIds);
+    });
+
     const dateSpan = document.createElement('span');
     dateSpan.textContent = log.date;
 
@@ -768,35 +832,102 @@ function renderStudyView() {
     subjTag.className = 'subject-tag';
     subjTag.textContent = log.subject;
 
-    const timeSpan = document.createElement('span');
-    timeSpan.className = 'study-log-time';
-    timeSpan.textContent = formatMinutes(log.minutes);
+    info.append(check, dateSpan, subjTag);
 
-    info.append(dateSpan, subjTag, timeSpan);
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
 
-    if (log.memo) {
-      const memoSpan = document.createElement('span');
-      memoSpan.style.color = 'var(--text-muted)';
-      memoSpan.textContent = `（${log.memo}）`;
-      info.append(memoSpan);
+    if (editingStudyId === log.id) {
+      const hVal = Math.floor(log.minutes / 60);
+      const mVal = log.minutes % 60;
+
+      const editWrap = document.createElement('span');
+      editWrap.className = 'inline-time-edit';
+
+      const hInput = document.createElement('input');
+      hInput.type = 'number';
+      hInput.min = '0';
+      hInput.max = '24';
+      hInput.value = String(hVal);
+
+      const mInput = document.createElement('input');
+      mInput.type = 'number';
+      mInput.min = '0';
+      mInput.max = '59';
+      mInput.value = String(mVal);
+
+      editWrap.append(hInput, document.createTextNode('時間'), mInput, document.createTextNode('分'));
+      info.append(editWrap);
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'save-button';
+      saveBtn.textContent = '保存';
+      saveBtn.addEventListener('click', () => {
+        const newTotal = (Number(hInput.value) || 0) * 60 + (Number(mInput.value) || 0);
+        if (newTotal <= 0) {
+          alert('1分以上の勉強時間を入力してください。');
+          return;
+        }
+        log.minutes = newTotal;
+        editingStudyId = null;
+        saveAndRenderStudy();
+      });
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'cancel-button';
+      cancelBtn.textContent = '取消';
+      cancelBtn.addEventListener('click', () => {
+        editingStudyId = null;
+        renderStudyView();
+      });
+
+      actions.append(saveBtn, cancelBtn);
+    } else {
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'study-log-time';
+      timeSpan.textContent = formatMinutes(log.minutes);
+      info.append(timeSpan);
+
+      if (log.memo) {
+        const memoSpan = document.createElement('span');
+        memoSpan.style.color = 'var(--text-muted)';
+        memoSpan.textContent = `（${log.memo}）`;
+        info.append(memoSpan);
+      }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'edit-button';
+      editBtn.textContent = '編集';
+      editBtn.addEventListener('click', () => {
+        editingStudyId = log.id;
+        renderStudyView();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'delete-button';
+      delBtn.textContent = '削除';
+      delBtn.addEventListener('click', () => {
+        if (confirm('この勉強記録を削除しますか？')) {
+          studyLogs = studyLogs.filter(l => l.id !== log.id);
+          selectedStudyIds.delete(log.id);
+          saveAndRenderStudy();
+        }
+      });
+
+      actions.append(editBtn, delBtn);
     }
 
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'delete-button';
-    delBtn.textContent = '削除';
-    delBtn.addEventListener('click', () => {
-      if (confirm('この勉強記録を削除しますか？')) {
-        studyLogs = studyLogs.filter(l => l.id !== log.id);
-        saveAndRenderStudy();
-      }
-    });
-
-    li.append(info, delBtn);
+    li.append(info, actions);
     studyLogsList.append(li);
   }
 
+  studyBulkBar.hidden = thisWeekLogs.length === 0;
   studyEmptyMessage.hidden = thisWeekLogs.length > 0;
+  updateStudyBulkControls(weekLogIds);
 }
 
 renderTodos();
