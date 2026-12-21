@@ -31,7 +31,9 @@ mainTabs.forEach((tab) => {
       t.setAttribute('aria-selected', String(isSelected));
     });
     tabPanels.forEach((panel) => {
-      panel.classList.toggle('active', panel.id === `tab-${target}`);
+      const isTarget = panel.id === `tab-${target}`;
+      panel.classList.toggle('active', isTarget);
+      panel.hidden = !isTarget;
     });
     if (target === 'study') {
       renderStudyView();
