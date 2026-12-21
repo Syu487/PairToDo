@@ -927,6 +927,9 @@ footer {
   color: var(--text-muted);
 }
 
+/* =========================================
+   スマホ対応（画面幅640px以下）
+   ========================================= */
 @media (max-width: 640px) {
   body { padding: 12px; }
   .app-wrapper { padding: 18px 14px; }
@@ -934,4 +937,30 @@ footer {
   .primary-button { width: 100%; }
   .todo-content { flex-direction: column; align-items: flex-start; gap: 4px; }
   .study-chart { gap: 4px; padding: 14px 4px 6px; }
+  .chart-value { font-size: 9px; letter-spacing: -0.02em; }
+
+  .study-log-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .study-log-item .item-actions {
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .study-log-item .edit-button,
+  .study-log-item .delete-button,
+  .study-log-item .save-button,
+  .study-log-item .cancel-button {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
+  .inline-time-edit input[type="number"] {
+    height: 34px;
+    width: 60px;
+  }
 }

@@ -81,6 +81,15 @@ function formatMinutes(totalMin) {
   return `${h}時間${m}分`;
 }
 
+// グラフ上の数値用（スマホ幅では短く表示して重なりを防ぐ）
+function formatMinutesCompact(totalMin) {
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h${m}m`;
+}
+
 // =========================================================
 // 締切リマインダー＆ブラウザ通知機能
 // =========================================================
@@ -742,6 +751,7 @@ function renderStudyView() {
   // 積み上げ棒グラフの描画
   studyChart.replaceChildren();
   const maxMinutes = Math.max(60, ...weekDays.map(d => d.total));
+  const isCompactScreen = window.innerWidth <= 640;
 
   for (const day of weekDays) {
     const col = document.createElement('div');
@@ -749,7 +759,11 @@ function renderStudyView() {
 
     const val = document.createElement('div');
     val.className = 'chart-value';
-    val.textContent = day.total > 0 ? formatMinutes(day.total) : '';
+    if (day.total > 0) {
+      val.textContent = isCompactScreen
+        ? formatMinutesCompact(day.total)
+        : formatMinutes(day.total);
+    }
 
     const track = document.createElement('div');
     track.className = 'chart-bar-track';
@@ -929,6 +943,13 @@ function renderStudyView() {
   studyEmptyMessage.hidden = thisWeekLogs.length > 0;
   updateStudyBulkControls(weekLogIds);
 }
+
+// 画面幅が変わったときにグラフの数字表記を更新
+window.addEventListener('resize', () => {
+  if (document.getElementById('tab-study').classList.contains('active')) {
+    renderStudyView();
+  }
+});
 
 renderTodos();
 renderStudyView();
